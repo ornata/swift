@@ -74,6 +74,19 @@ extension ReleaseValueInst : Simplifiable, SILCombineSimplifiable {
     // ```
     replaceOperandWithPayloadOfEnum(context)
 
+    // When it is likely to be smaller in code size, replace
+    // ```
+    //   %3 = struct $S (%1, %2)    // no deinit; at least half the operands trivial, e.g. %2 = none
+    //   release_value %3           // the only use of %3, debug uses aside
+    // ```
+    // with
+    // ```
+    //   release_value %1
+    // ```
+    if splitReleaseOfAggregate(context) {
+      return
+    }
+
     // Remove if the operand is trivial (but not necessarily its type), e.g.
     // ```
     //   %1 = value_to_bridge_object %0 : $UInt64
@@ -121,6 +134,37 @@ private extension RetainValueInst {
 }
 
 private extension ReleaseValueInst {
+  func splitReleaseOfAggregate(_ context: SimplifyContext) -> Bool {
+    guard let aggregate = operand.value as? SingleValueInstruction,
+      aggregate is StructInst || aggregate is TupleInst,
+      !aggregate.type.isValueTypeWithDeinit,
+      aggregate.uses.allSatisfy({
+        $0.instruction == self || ($0.instruction is DebugValueInst && !context.preserveDebugInfo)
+      })
+    else {
+      return false
+    }
+    // Decide whether to split the release. Split only if at least half the operands are trivial.
+    //
+    // Splitting replaces the release of the whole struct with one release per non-trivial
+    // operand. A large struct is otherwise released by a single call to an outlined destroy.
+    // Therefore, splitting is only smaller when
+    // a) few operands are non-trivial, or
+    // b) several paths release partly built values of the same struct and share the releases.
+    //
+    // (b) shows up on the error paths of a synthesized `init(from:)`.
+    let nonTrivial = aggregate.operands.values.filter { !$0.isTrivial(context) }
+    guard 2 * nonTrivial.count <= aggregate.operands.count else {
+      return false
+    }
+    let builder = Builder(before: self, context)
+    for value in nonTrivial {
+      builder.createReleaseValue(operand: value)
+    }
+    context.erase(instructionIncludingAllUsers: aggregate)
+    return true
+  }
+
   func replaceWithStrongOrUnownedRelease(_ context: SimplifyContext) {
     if value.type.isReferenceCounted(in: parentFunction) {
       let builder = Builder(before: self, context)

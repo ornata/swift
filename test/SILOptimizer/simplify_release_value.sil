@@ -1,4 +1,5 @@
 // RUN: %target-sil-opt -sil-print-types -enable-experimental-feature MoveOnlyEnumDeinits -enable-sil-verify-all %s -simplification -simplify-instruction=release_value | %FileCheck %s
+// RUN: %target-sil-opt -sil-print-types -enable-experimental-feature MoveOnlyEnumDeinits -enable-sil-verify-all %s -onone-simplification -simplify-instruction=release_value | %FileCheck %s --check-prefix=ONONE
 
 // REQUIRES: swift_feature_MoveOnlyEnumDeinits
 
@@ -53,6 +54,44 @@ struct MyString {
   @_hasStorage var g: MyStringGuts
 }
 
+struct Partial {
+  @_hasStorage var a: Optional<C>
+  @_hasStorage var b: Optional<C>
+  @_hasStorage var c: Optional<C>
+}
+
+struct ObjectAndInt {
+  @_hasStorage var o: C
+  @_hasStorage var i: Builtin.Int64
+}
+
+struct TwoObjects {
+  @_hasStorage var o1: C
+  @_hasStorage var o2: C
+}
+
+struct TwoObjectsAndInt {
+  @_hasStorage var o1: C
+  @_hasStorage var o2: C
+  @_hasStorage var i: Builtin.Int64
+}
+
+struct DeinitWithFields : ~Copyable {
+  @_hasStorage var o: C
+  @_hasStorage var i: Builtin.Int64
+  deinit
+}
+
+struct Nested {
+  @_hasStorage var inner: ObjectAndInt
+  @_hasStorage var i: Builtin.Int64
+}
+
+struct UnownedAndInt {
+  @_hasStorage unowned var u: C
+  @_hasStorage var i: Builtin.Int64
+}
+
 
 // CHECK-LABEL: sil @release_value_test
 // CHECK:       bb0({{%[0-9]+}} : $Builtin.Int8, [[RELEASE_TARGET:%[0-9]+]] : $Builtin.NativeObject):
@@ -91,10 +130,11 @@ bb0(%0 : $Builtin.Int64):
   return %5 : $()
 }
 
-// CHECK-LABEL: sil @struct_with_non_trivial_enums
-// CHECK:         release_value
-// CHECK:       } // end sil function 'struct_with_non_trivial_enums'
-sil @struct_with_non_trivial_enums : $@convention(thin) (@guaranteed C) -> () {
+// CHECK-LABEL: sil @split_release_of_struct_with_non_trivial_enum
+// CHECK:         strong_release %0 : $C
+// CHECK-NOT:     release_value
+// CHECK:       } // end sil function 'split_release_of_struct_with_non_trivial_enum'
+sil @split_release_of_struct_with_non_trivial_enum : $@convention(thin) (@owned C) -> () {
 bb0(%0 : $C):
   %1 = enum $U, #U.X!enumelt
   %2 = enum $U, #U.Z!enumelt, %0 : $C
@@ -204,4 +244,177 @@ bb0(%0 : $AnyObject):
   return %7 : $()
 }
 
+// A partly built struct released on an error path: only the field that holds a value
+// is released, and the struct is gone.
+// CHECK-LABEL: sil @split_release_of_partly_built_struct
+// CHECK-NOT:     struct $Partial
+// CHECK:         release_value %0 : $Optional<C>
+// CHECK-NOT:     release_value
+// CHECK:       } // end sil function 'split_release_of_partly_built_struct'
+sil @split_release_of_partly_built_struct : $@convention(thin) (@owned Optional<C>) -> () {
+bb0(%0 : $Optional<C>):
+  %1 = enum $Optional<C>, #Optional.none!enumelt
+  %2 = struct $Partial (%0 : $Optional<C>, %1 : $Optional<C>, %1 : $Optional<C>)
+  release_value %2 : $Partial
+  %4 = tuple ()
+  return %4 : $()
+}
 
+// CHECK-LABEL: sil @split_release_of_struct_with_trivial_field
+// CHECK:         strong_release %0 : $C
+// CHECK-NOT:     release_value
+// CHECK:       } // end sil function 'split_release_of_struct_with_trivial_field'
+sil @split_release_of_struct_with_trivial_field : $@convention(thin) (@owned C, Builtin.Int64) -> () {
+bb0(%0 : $C, %1 : $Builtin.Int64):
+  %2 = struct $ObjectAndInt (%0 : $C, %1 : $Builtin.Int64)
+  release_value %2 : $ObjectAndInt
+  %4 = tuple ()
+  return %4 : $()
+}
+
+// Every field needs a release: splitting would not shrink anything, so the struct stays.
+// CHECK-LABEL: sil @keep_release_of_struct_without_trivial_fields
+// CHECK:         [[S:%[0-9]+]] = struct $TwoObjects
+// CHECK:         release_value [[S]] : $TwoObjects
+// CHECK:       } // end sil function 'keep_release_of_struct_without_trivial_fields'
+sil @keep_release_of_struct_without_trivial_fields : $@convention(thin) (@owned C, @owned C) -> () {
+bb0(%0 : $C, %1 : $C):
+  %2 = struct $TwoObjects (%0 : $C, %1 : $C)
+  release_value %2 : $TwoObjects
+  %4 = tuple ()
+  return %4 : $()
+}
+
+// Most fields need a release: one outlined destroy is smaller than a release per field.
+// CHECK-LABEL: sil @keep_release_of_struct_with_mostly_non_trivial_fields
+// CHECK:         [[S:%[0-9]+]] = struct $TwoObjectsAndInt
+// CHECK:         release_value [[S]] : $TwoObjectsAndInt
+// CHECK:       } // end sil function 'keep_release_of_struct_with_mostly_non_trivial_fields'
+sil @keep_release_of_struct_with_mostly_non_trivial_fields : $@convention(thin) (@owned C, @owned C, Builtin.Int64) -> () {
+bb0(%0 : $C, %1 : $C, %2 : $Builtin.Int64):
+  %3 = struct $TwoObjectsAndInt (%0 : $C, %1 : $C, %2 : $Builtin.Int64)
+  release_value %3 : $TwoObjectsAndInt
+  %5 = tuple ()
+  return %5 : $()
+}
+
+// CHECK-LABEL: sil @split_release_of_tuple
+// CHECK:         strong_release %0 : $C
+// CHECK-NOT:     release_value
+// CHECK:       } // end sil function 'split_release_of_tuple'
+sil @split_release_of_tuple : $@convention(thin) (@owned C, Builtin.Int64) -> () {
+bb0(%0 : $C, %1 : $Builtin.Int64):
+  %2 = tuple (%0 : $C, %1 : $Builtin.Int64)
+  release_value %2 : $(C, Builtin.Int64)
+  %4 = tuple ()
+  return %4 : $()
+}
+
+// The struct has another use, so the release stays on it.
+// CHECK-LABEL: sil @keep_release_of_struct_with_other_uses
+// CHECK:         [[S:%[0-9]+]] = struct $ObjectAndInt
+// CHECK:         release_value [[S]] : $ObjectAndInt
+// CHECK:       } // end sil function 'keep_release_of_struct_with_other_uses'
+sil @keep_release_of_struct_with_other_uses : $@convention(thin) (@owned C, Builtin.Int64) -> @owned ObjectAndInt {
+bb0(%0 : $C, %1 : $Builtin.Int64):
+  %2 = struct $ObjectAndInt (%0 : $C, %1 : $Builtin.Int64)
+  release_value %2 : $ObjectAndInt
+  return %2 : $ObjectAndInt
+}
+
+// Released on two paths: each release is another use of the struct, so both stay.
+// CHECK-LABEL: sil @keep_release_of_struct_released_on_two_paths
+// CHECK:         [[S:%[0-9]+]] = struct $ObjectAndInt
+// CHECK:         release_value [[S]] : $ObjectAndInt
+// CHECK:         release_value [[S]] : $ObjectAndInt
+// CHECK:       } // end sil function 'keep_release_of_struct_released_on_two_paths'
+sil @keep_release_of_struct_released_on_two_paths : $@convention(thin) (@owned C, Builtin.Int64, Builtin.Int1) -> () {
+bb0(%0 : $C, %1 : $Builtin.Int64, %2 : $Builtin.Int1):
+  %3 = struct $ObjectAndInt (%0 : $C, %1 : $Builtin.Int64)
+  cond_br %2, bb1, bb2
+bb1:
+  release_value %3 : $ObjectAndInt
+  br bb3
+bb2:
+  release_value %3 : $ObjectAndInt
+  br bb3
+bb3:
+  %r = tuple ()
+  return %r : $()
+}
+
+// No field holds a value: the release goes away.
+// CHECK-LABEL: sil @remove_release_of_struct_of_nones
+// CHECK-NOT:     struct $Partial
+// CHECK-NOT:     release_value
+// CHECK:       } // end sil function 'remove_release_of_struct_of_nones'
+sil @remove_release_of_struct_of_nones : $@convention(thin) () -> () {
+bb0:
+  %0 = enum $Optional<C>, #Optional.none!enumelt
+  %1 = struct $Partial (%0 : $Optional<C>, %0 : $Optional<C>, %0 : $Optional<C>)
+  release_value %1 : $Partial
+  %3 = tuple ()
+  return %3 : $()
+}
+
+// A debug_value of the struct does not keep it when debug info need not be preserved: the
+// debug_value describes the value from its fields instead. At -Onone
+// (onone-simplification) the struct and its release stay.
+// CHECK-LABEL: sil @split_release_of_struct_with_debug_value
+// CHECK:       bb0(%0 : $C, %1 : $Builtin.Int64):
+// CHECK-NEXT:    debug_value (%0 : $C, %1 : $Builtin.Int64), let, name "s", transform
+// CHECK:         strong_release %0 : $C
+// CHECK-NEXT:    tuple ()
+// CHECK:       } // end sil function 'split_release_of_struct_with_debug_value'
+// ONONE-LABEL: sil @split_release_of_struct_with_debug_value
+// ONONE:         [[S:%[0-9]+]] = struct $ObjectAndInt
+// ONONE:         release_value [[S]] : $ObjectAndInt
+// ONONE:       } // end sil function 'split_release_of_struct_with_debug_value'
+sil @split_release_of_struct_with_debug_value : $@convention(thin) (@owned C, Builtin.Int64) -> () {
+bb0(%0 : $C, %1 : $Builtin.Int64):
+  %2 = struct $ObjectAndInt (%0 : $C, %1 : $Builtin.Int64)
+  debug_value %2 : $ObjectAndInt, let, name "s"
+  release_value %2 : $ObjectAndInt
+  %4 = tuple ()
+  return %4 : $()
+}
+
+// Releasing the fields instead would skip the struct's deinit.
+// CHECK-LABEL: sil @keep_release_of_struct_with_deinit
+// CHECK:         [[S:%[0-9]+]] = struct $DeinitWithFields
+// CHECK:         release_value [[S]] : $DeinitWithFields
+// CHECK-NOT:     strong_release
+// CHECK:       } // end sil function 'keep_release_of_struct_with_deinit'
+sil @keep_release_of_struct_with_deinit : $@convention(thin) (@owned C, Builtin.Int64) -> () {
+bb0(%0 : $C, %1 : $Builtin.Int64):
+  %2 = struct $DeinitWithFields (%0 : $C, %1 : $Builtin.Int64)
+  release_value %2 : $DeinitWithFields
+  %4 = tuple ()
+  return %4 : $()
+}
+
+// CHECK-LABEL: sil @split_release_of_nested_struct
+// CHECK-NOT:     struct $
+// CHECK:         strong_release %0 : $C
+// CHECK-NOT:     release_value
+// CHECK:       } // end sil function 'split_release_of_nested_struct'
+sil @split_release_of_nested_struct : $@convention(thin) (@owned C, Builtin.Int64) -> () {
+bb0(%0 : $C, %1 : $Builtin.Int64):
+  %2 = struct $ObjectAndInt (%0 : $C, %1 : $Builtin.Int64)
+  %3 = struct $Nested (%2 : $ObjectAndInt, %1 : $Builtin.Int64)
+  release_value %3 : $Nested
+  %5 = tuple ()
+  return %5 : $()
+}
+
+// CHECK-LABEL: sil @split_release_of_struct_with_unowned_field
+// CHECK:         unowned_release %0 : $@sil_unowned C
+// CHECK-NOT:     release_value
+// CHECK:       } // end sil function 'split_release_of_struct_with_unowned_field'
+sil @split_release_of_struct_with_unowned_field : $@convention(thin) (@owned @sil_unowned C, Builtin.Int64) -> () {
+bb0(%0 : $@sil_unowned C, %1 : $Builtin.Int64):
+  %2 = struct $UnownedAndInt (%0 : $@sil_unowned C, %1 : $Builtin.Int64)
+  release_value %2 : $UnownedAndInt
+  %4 = tuple ()
+  return %4 : $()
+}

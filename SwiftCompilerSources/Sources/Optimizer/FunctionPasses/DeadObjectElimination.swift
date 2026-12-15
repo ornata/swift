@@ -165,6 +165,10 @@ private func processAllocStack(_ allocStack: AllocStackInst, _ context: Function
   return true
 }
 
+/// The largest product of field stores and throwing calls for which a stack allocation is still
+/// rebuilt from its stored fields.
+private let maxFieldStoresTimesThrowingCalls = 400
+
 /// Collects and classifies all uses of an allocation, validates that the allocation can
 /// be safely eliminated, and rewrites those uses so the allocation can be erased.
 ///
@@ -599,6 +603,7 @@ private struct UseCollector : AddressDefUseWalker {
     let valueType = accessTree[index].access.valueType
     var hasStore = false
     var hasLoad = false
+    var fieldStores = 0
     // True if the rewrite needs to materialize the value of type `valueType`, i.e. if the accesses
     // cannot be just dropped (see `SelectedAccesses.canDropWithoutRewriting`).
     var needsValue = false
@@ -631,6 +636,7 @@ private struct UseCollector : AddressDefUseWalker {
           hasStore = true
           if !subPath.isEmpty {
             projectedMutations.append(store)
+            fieldStores += 1
           }
           if store.needDestroy {
             needsValue = true
@@ -665,6 +671,10 @@ private struct UseCollector : AddressDefUseWalker {
     }
 
     if hasLoad && hasTrivialStoresToUnknownStorage {
+      return false
+    }
+
+    if isTooCostlyToRebuild(fieldStores: fieldStores) {
       return false
     }
 
@@ -703,6 +713,22 @@ private struct UseCollector : AddressDefUseWalker {
     }
 
     return true
+  }
+
+  /// Returns true if rebuilding the value costs too much code for a stack allocation.
+  ///
+  /// `fieldStores` are the stores to fields of a value that is also loaded or stored as a whole.
+  /// The cost is too much when they, times the throwing calls in the live range, exceed
+  /// `maxFieldStoresTimesThrowingCalls`.
+  private func isTooCostlyToRebuild(fieldStores: Int) -> Bool {
+    guard fieldStores > 0, allocation is AllocStackInst else {
+      return false
+    }
+    // The error path of each of these calls would destroy the value rebuilt from its stored fields.
+    let throwingCalls = objectLiverange.range.reduce(0) {
+      $1.terminator is TryApplyInst ? $0 + 1 : $0
+    }
+    return fieldStores * throwingCalls > maxFieldStoresTimesThrowingCalls
   }
 
   /// If `rewritingDebugInfo` is false, the debug values reading the memory are not rewritten.

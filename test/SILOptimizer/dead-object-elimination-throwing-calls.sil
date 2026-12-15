@@ -1,0 +1,707 @@
+// RUN: %target-sil-opt -dead-object-elimination %s | %FileCheck %s
+// RUN: %target-sil-opt -mandatory-dead-object-elimination %s | %FileCheck %s
+
+sil_stage canonical
+
+import Swift
+import Builtin
+
+class Klass {}
+
+struct S {
+  var f0: Klass
+  var f1: Klass
+  var f2: Klass
+  var f3: Klass
+  var f4: Klass
+  var f5: Klass
+  var f6: Klass
+  var f7: Klass
+  var f8: Klass
+  var f9: Klass
+  var f10: Klass
+  var f11: Klass
+  var f12: Klass
+  var f13: Klass
+  var f14: Klass
+  var f15: Klass
+  var f16: Klass
+  var f17: Klass
+  var f18: Klass
+  var f19: Klass
+  var f20: Klass
+}
+
+sil @decode : $@convention(thin) () -> (@owned Klass, @error any Error)
+
+// 20 field stores times 20 throwing calls: promoted.
+// CHECK-LABEL: sil [ossa] @at_limit :
+// CHECK-NOT:     alloc_stack
+// CHECK-LABEL: } // end sil function 'at_limit'
+sil [ossa] @at_limit : $@convention(thin) (@owned S) -> (@owned S, @error any Error) {
+bb0(%0 : @owned $S):
+  %1 = alloc_stack $S
+  store %0 to [init] %1 : $*S
+  %3 = function_ref @decode : $@convention(thin) () -> (@owned Klass, @error any Error)
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb1, error bb21
+
+bb1(%v0 : @owned $Klass):
+  %a0 = struct_element_addr %1 : $*S, #S.f0
+  store %v0 to [assign] %a0 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb2, error bb22
+
+bb2(%v1 : @owned $Klass):
+  %a1 = struct_element_addr %1 : $*S, #S.f1
+  store %v1 to [assign] %a1 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb3, error bb23
+
+bb3(%v2 : @owned $Klass):
+  %a2 = struct_element_addr %1 : $*S, #S.f2
+  store %v2 to [assign] %a2 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb4, error bb24
+
+bb4(%v3 : @owned $Klass):
+  %a3 = struct_element_addr %1 : $*S, #S.f3
+  store %v3 to [assign] %a3 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb5, error bb25
+
+bb5(%v4 : @owned $Klass):
+  %a4 = struct_element_addr %1 : $*S, #S.f4
+  store %v4 to [assign] %a4 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb6, error bb26
+
+bb6(%v5 : @owned $Klass):
+  %a5 = struct_element_addr %1 : $*S, #S.f5
+  store %v5 to [assign] %a5 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb7, error bb27
+
+bb7(%v6 : @owned $Klass):
+  %a6 = struct_element_addr %1 : $*S, #S.f6
+  store %v6 to [assign] %a6 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb8, error bb28
+
+bb8(%v7 : @owned $Klass):
+  %a7 = struct_element_addr %1 : $*S, #S.f7
+  store %v7 to [assign] %a7 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb9, error bb29
+
+bb9(%v8 : @owned $Klass):
+  %a8 = struct_element_addr %1 : $*S, #S.f8
+  store %v8 to [assign] %a8 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb10, error bb30
+
+bb10(%v9 : @owned $Klass):
+  %a9 = struct_element_addr %1 : $*S, #S.f9
+  store %v9 to [assign] %a9 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb11, error bb31
+
+bb11(%v10 : @owned $Klass):
+  %a10 = struct_element_addr %1 : $*S, #S.f10
+  store %v10 to [assign] %a10 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb12, error bb32
+
+bb12(%v11 : @owned $Klass):
+  %a11 = struct_element_addr %1 : $*S, #S.f11
+  store %v11 to [assign] %a11 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb13, error bb33
+
+bb13(%v12 : @owned $Klass):
+  %a12 = struct_element_addr %1 : $*S, #S.f12
+  store %v12 to [assign] %a12 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb14, error bb34
+
+bb14(%v13 : @owned $Klass):
+  %a13 = struct_element_addr %1 : $*S, #S.f13
+  store %v13 to [assign] %a13 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb15, error bb35
+
+bb15(%v14 : @owned $Klass):
+  %a14 = struct_element_addr %1 : $*S, #S.f14
+  store %v14 to [assign] %a14 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb16, error bb36
+
+bb16(%v15 : @owned $Klass):
+  %a15 = struct_element_addr %1 : $*S, #S.f15
+  store %v15 to [assign] %a15 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb17, error bb37
+
+bb17(%v16 : @owned $Klass):
+  %a16 = struct_element_addr %1 : $*S, #S.f16
+  store %v16 to [assign] %a16 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb18, error bb38
+
+bb18(%v17 : @owned $Klass):
+  %a17 = struct_element_addr %1 : $*S, #S.f17
+  store %v17 to [assign] %a17 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb19, error bb39
+
+bb19(%v18 : @owned $Klass):
+  %a18 = struct_element_addr %1 : $*S, #S.f18
+  store %v18 to [assign] %a18 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb20, error bb40
+
+bb20(%v19 : @owned $Klass):
+  %a19 = struct_element_addr %1 : $*S, #S.f19
+  store %v19 to [assign] %a19 : $*Klass
+  %r = load [take] %1 : $*S
+  dealloc_stack %1 : $*S
+  return %r : $S
+
+bb21(%e0 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e0 : $any Error)
+
+bb22(%e1 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e1 : $any Error)
+
+bb23(%e2 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e2 : $any Error)
+
+bb24(%e3 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e3 : $any Error)
+
+bb25(%e4 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e4 : $any Error)
+
+bb26(%e5 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e5 : $any Error)
+
+bb27(%e6 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e6 : $any Error)
+
+bb28(%e7 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e7 : $any Error)
+
+bb29(%e8 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e8 : $any Error)
+
+bb30(%e9 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e9 : $any Error)
+
+bb31(%e10 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e10 : $any Error)
+
+bb32(%e11 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e11 : $any Error)
+
+bb33(%e12 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e12 : $any Error)
+
+bb34(%e13 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e13 : $any Error)
+
+bb35(%e14 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e14 : $any Error)
+
+bb36(%e15 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e15 : $any Error)
+
+bb37(%e16 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e16 : $any Error)
+
+bb38(%e17 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e17 : $any Error)
+
+bb39(%e18 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e18 : $any Error)
+
+bb40(%e19 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb41(%e19 : $any Error)
+
+bb41(%e : @owned $any Error):
+  throw %e : $any Error
+}
+
+// 21 field stores times 21 throwing calls: kept in memory.
+// CHECK-LABEL: sil [ossa] @above_limit :
+// CHECK:         alloc_stack $S
+// CHECK-LABEL: } // end sil function 'above_limit'
+sil [ossa] @above_limit : $@convention(thin) (@owned S) -> (@owned S, @error any Error) {
+bb0(%0 : @owned $S):
+  %1 = alloc_stack $S
+  store %0 to [init] %1 : $*S
+  %3 = function_ref @decode : $@convention(thin) () -> (@owned Klass, @error any Error)
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb1, error bb22
+
+bb1(%v0 : @owned $Klass):
+  %a0 = struct_element_addr %1 : $*S, #S.f0
+  store %v0 to [assign] %a0 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb2, error bb23
+
+bb2(%v1 : @owned $Klass):
+  %a1 = struct_element_addr %1 : $*S, #S.f1
+  store %v1 to [assign] %a1 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb3, error bb24
+
+bb3(%v2 : @owned $Klass):
+  %a2 = struct_element_addr %1 : $*S, #S.f2
+  store %v2 to [assign] %a2 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb4, error bb25
+
+bb4(%v3 : @owned $Klass):
+  %a3 = struct_element_addr %1 : $*S, #S.f3
+  store %v3 to [assign] %a3 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb5, error bb26
+
+bb5(%v4 : @owned $Klass):
+  %a4 = struct_element_addr %1 : $*S, #S.f4
+  store %v4 to [assign] %a4 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb6, error bb27
+
+bb6(%v5 : @owned $Klass):
+  %a5 = struct_element_addr %1 : $*S, #S.f5
+  store %v5 to [assign] %a5 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb7, error bb28
+
+bb7(%v6 : @owned $Klass):
+  %a6 = struct_element_addr %1 : $*S, #S.f6
+  store %v6 to [assign] %a6 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb8, error bb29
+
+bb8(%v7 : @owned $Klass):
+  %a7 = struct_element_addr %1 : $*S, #S.f7
+  store %v7 to [assign] %a7 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb9, error bb30
+
+bb9(%v8 : @owned $Klass):
+  %a8 = struct_element_addr %1 : $*S, #S.f8
+  store %v8 to [assign] %a8 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb10, error bb31
+
+bb10(%v9 : @owned $Klass):
+  %a9 = struct_element_addr %1 : $*S, #S.f9
+  store %v9 to [assign] %a9 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb11, error bb32
+
+bb11(%v10 : @owned $Klass):
+  %a10 = struct_element_addr %1 : $*S, #S.f10
+  store %v10 to [assign] %a10 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb12, error bb33
+
+bb12(%v11 : @owned $Klass):
+  %a11 = struct_element_addr %1 : $*S, #S.f11
+  store %v11 to [assign] %a11 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb13, error bb34
+
+bb13(%v12 : @owned $Klass):
+  %a12 = struct_element_addr %1 : $*S, #S.f12
+  store %v12 to [assign] %a12 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb14, error bb35
+
+bb14(%v13 : @owned $Klass):
+  %a13 = struct_element_addr %1 : $*S, #S.f13
+  store %v13 to [assign] %a13 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb15, error bb36
+
+bb15(%v14 : @owned $Klass):
+  %a14 = struct_element_addr %1 : $*S, #S.f14
+  store %v14 to [assign] %a14 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb16, error bb37
+
+bb16(%v15 : @owned $Klass):
+  %a15 = struct_element_addr %1 : $*S, #S.f15
+  store %v15 to [assign] %a15 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb17, error bb38
+
+bb17(%v16 : @owned $Klass):
+  %a16 = struct_element_addr %1 : $*S, #S.f16
+  store %v16 to [assign] %a16 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb18, error bb39
+
+bb18(%v17 : @owned $Klass):
+  %a17 = struct_element_addr %1 : $*S, #S.f17
+  store %v17 to [assign] %a17 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb19, error bb40
+
+bb19(%v18 : @owned $Klass):
+  %a18 = struct_element_addr %1 : $*S, #S.f18
+  store %v18 to [assign] %a18 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb20, error bb41
+
+bb20(%v19 : @owned $Klass):
+  %a19 = struct_element_addr %1 : $*S, #S.f19
+  store %v19 to [assign] %a19 : $*Klass
+  try_apply %3() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb21, error bb42
+
+bb21(%v20 : @owned $Klass):
+  %a20 = struct_element_addr %1 : $*S, #S.f20
+  store %v20 to [assign] %a20 : $*Klass
+  %r = load [take] %1 : $*S
+  dealloc_stack %1 : $*S
+  return %r : $S
+
+bb22(%e0 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e0 : $any Error)
+
+bb23(%e1 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e1 : $any Error)
+
+bb24(%e2 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e2 : $any Error)
+
+bb25(%e3 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e3 : $any Error)
+
+bb26(%e4 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e4 : $any Error)
+
+bb27(%e5 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e5 : $any Error)
+
+bb28(%e6 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e6 : $any Error)
+
+bb29(%e7 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e7 : $any Error)
+
+bb30(%e8 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e8 : $any Error)
+
+bb31(%e9 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e9 : $any Error)
+
+bb32(%e10 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e10 : $any Error)
+
+bb33(%e11 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e11 : $any Error)
+
+bb34(%e12 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e12 : $any Error)
+
+bb35(%e13 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e13 : $any Error)
+
+bb36(%e14 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e14 : $any Error)
+
+bb37(%e15 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e15 : $any Error)
+
+bb38(%e16 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e16 : $any Error)
+
+bb39(%e17 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e17 : $any Error)
+
+bb40(%e18 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e18 : $any Error)
+
+bb41(%e19 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e19 : $any Error)
+
+bb42(%e20 : @owned $any Error):
+  destroy_addr %1 : $*S
+  dealloc_stack %1 : $*S
+  br bb43(%e20 : $any Error)
+
+bb43(%e : @owned $any Error):
+  throw %e : $any Error
+}
+
+// 21 field stores after 21 throwing calls, which end before the allocation: promoted.
+// CHECK-LABEL: sil [ossa] @calls_before_allocation :
+// CHECK-NOT:     alloc_stack
+// CHECK-LABEL: } // end sil function 'calls_before_allocation'
+sil [ossa] @calls_before_allocation : $@convention(thin) (@owned S, @guaranteed Klass) -> (@owned S, @error any Error) {
+bb0(%0 : @owned $S, %1 : @guaranteed $Klass):
+  %2 = function_ref @decode : $@convention(thin) () -> (@owned Klass, @error any Error)
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb1, error bb22
+
+bb1(%v0 : @owned $Klass):
+  destroy_value %v0 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb2, error bb23
+
+bb2(%v1 : @owned $Klass):
+  destroy_value %v1 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb3, error bb24
+
+bb3(%v2 : @owned $Klass):
+  destroy_value %v2 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb4, error bb25
+
+bb4(%v3 : @owned $Klass):
+  destroy_value %v3 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb5, error bb26
+
+bb5(%v4 : @owned $Klass):
+  destroy_value %v4 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb6, error bb27
+
+bb6(%v5 : @owned $Klass):
+  destroy_value %v5 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb7, error bb28
+
+bb7(%v6 : @owned $Klass):
+  destroy_value %v6 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb8, error bb29
+
+bb8(%v7 : @owned $Klass):
+  destroy_value %v7 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb9, error bb30
+
+bb9(%v8 : @owned $Klass):
+  destroy_value %v8 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb10, error bb31
+
+bb10(%v9 : @owned $Klass):
+  destroy_value %v9 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb11, error bb32
+
+bb11(%v10 : @owned $Klass):
+  destroy_value %v10 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb12, error bb33
+
+bb12(%v11 : @owned $Klass):
+  destroy_value %v11 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb13, error bb34
+
+bb13(%v12 : @owned $Klass):
+  destroy_value %v12 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb14, error bb35
+
+bb14(%v13 : @owned $Klass):
+  destroy_value %v13 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb15, error bb36
+
+bb15(%v14 : @owned $Klass):
+  destroy_value %v14 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb16, error bb37
+
+bb16(%v15 : @owned $Klass):
+  destroy_value %v15 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb17, error bb38
+
+bb17(%v16 : @owned $Klass):
+  destroy_value %v16 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb18, error bb39
+
+bb18(%v17 : @owned $Klass):
+  destroy_value %v17 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb19, error bb40
+
+bb19(%v18 : @owned $Klass):
+  destroy_value %v18 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb20, error bb41
+
+bb20(%v19 : @owned $Klass):
+  destroy_value %v19 : $Klass
+  try_apply %2() : $@convention(thin) () -> (@owned Klass, @error any Error), normal bb21, error bb42
+
+bb21(%v20 : @owned $Klass):
+  destroy_value %v20 : $Klass
+  %s = alloc_stack $S
+  store %0 to [init] %s : $*S
+  %c0 = copy_value %1 : $Klass
+  %a0 = struct_element_addr %s : $*S, #S.f0
+  store %c0 to [assign] %a0 : $*Klass
+  %c1 = copy_value %1 : $Klass
+  %a1 = struct_element_addr %s : $*S, #S.f1
+  store %c1 to [assign] %a1 : $*Klass
+  %c2 = copy_value %1 : $Klass
+  %a2 = struct_element_addr %s : $*S, #S.f2
+  store %c2 to [assign] %a2 : $*Klass
+  %c3 = copy_value %1 : $Klass
+  %a3 = struct_element_addr %s : $*S, #S.f3
+  store %c3 to [assign] %a3 : $*Klass
+  %c4 = copy_value %1 : $Klass
+  %a4 = struct_element_addr %s : $*S, #S.f4
+  store %c4 to [assign] %a4 : $*Klass
+  %c5 = copy_value %1 : $Klass
+  %a5 = struct_element_addr %s : $*S, #S.f5
+  store %c5 to [assign] %a5 : $*Klass
+  %c6 = copy_value %1 : $Klass
+  %a6 = struct_element_addr %s : $*S, #S.f6
+  store %c6 to [assign] %a6 : $*Klass
+  %c7 = copy_value %1 : $Klass
+  %a7 = struct_element_addr %s : $*S, #S.f7
+  store %c7 to [assign] %a7 : $*Klass
+  %c8 = copy_value %1 : $Klass
+  %a8 = struct_element_addr %s : $*S, #S.f8
+  store %c8 to [assign] %a8 : $*Klass
+  %c9 = copy_value %1 : $Klass
+  %a9 = struct_element_addr %s : $*S, #S.f9
+  store %c9 to [assign] %a9 : $*Klass
+  %c10 = copy_value %1 : $Klass
+  %a10 = struct_element_addr %s : $*S, #S.f10
+  store %c10 to [assign] %a10 : $*Klass
+  %c11 = copy_value %1 : $Klass
+  %a11 = struct_element_addr %s : $*S, #S.f11
+  store %c11 to [assign] %a11 : $*Klass
+  %c12 = copy_value %1 : $Klass
+  %a12 = struct_element_addr %s : $*S, #S.f12
+  store %c12 to [assign] %a12 : $*Klass
+  %c13 = copy_value %1 : $Klass
+  %a13 = struct_element_addr %s : $*S, #S.f13
+  store %c13 to [assign] %a13 : $*Klass
+  %c14 = copy_value %1 : $Klass
+  %a14 = struct_element_addr %s : $*S, #S.f14
+  store %c14 to [assign] %a14 : $*Klass
+  %c15 = copy_value %1 : $Klass
+  %a15 = struct_element_addr %s : $*S, #S.f15
+  store %c15 to [assign] %a15 : $*Klass
+  %c16 = copy_value %1 : $Klass
+  %a16 = struct_element_addr %s : $*S, #S.f16
+  store %c16 to [assign] %a16 : $*Klass
+  %c17 = copy_value %1 : $Klass
+  %a17 = struct_element_addr %s : $*S, #S.f17
+  store %c17 to [assign] %a17 : $*Klass
+  %c18 = copy_value %1 : $Klass
+  %a18 = struct_element_addr %s : $*S, #S.f18
+  store %c18 to [assign] %a18 : $*Klass
+  %c19 = copy_value %1 : $Klass
+  %a19 = struct_element_addr %s : $*S, #S.f19
+  store %c19 to [assign] %a19 : $*Klass
+  %c20 = copy_value %1 : $Klass
+  %a20 = struct_element_addr %s : $*S, #S.f20
+  store %c20 to [assign] %a20 : $*Klass
+  %r = load [take] %s : $*S
+  dealloc_stack %s : $*S
+  return %r : $S
+
+bb22(%e0 : @owned $any Error):
+  br bb43(%e0 : $any Error)
+
+bb23(%e1 : @owned $any Error):
+  br bb43(%e1 : $any Error)
+
+bb24(%e2 : @owned $any Error):
+  br bb43(%e2 : $any Error)
+
+bb25(%e3 : @owned $any Error):
+  br bb43(%e3 : $any Error)
+
+bb26(%e4 : @owned $any Error):
+  br bb43(%e4 : $any Error)
+
+bb27(%e5 : @owned $any Error):
+  br bb43(%e5 : $any Error)
+
+bb28(%e6 : @owned $any Error):
+  br bb43(%e6 : $any Error)
+
+bb29(%e7 : @owned $any Error):
+  br bb43(%e7 : $any Error)
+
+bb30(%e8 : @owned $any Error):
+  br bb43(%e8 : $any Error)
+
+bb31(%e9 : @owned $any Error):
+  br bb43(%e9 : $any Error)
+
+bb32(%e10 : @owned $any Error):
+  br bb43(%e10 : $any Error)
+
+bb33(%e11 : @owned $any Error):
+  br bb43(%e11 : $any Error)
+
+bb34(%e12 : @owned $any Error):
+  br bb43(%e12 : $any Error)
+
+bb35(%e13 : @owned $any Error):
+  br bb43(%e13 : $any Error)
+
+bb36(%e14 : @owned $any Error):
+  br bb43(%e14 : $any Error)
+
+bb37(%e15 : @owned $any Error):
+  br bb43(%e15 : $any Error)
+
+bb38(%e16 : @owned $any Error):
+  br bb43(%e16 : $any Error)
+
+bb39(%e17 : @owned $any Error):
+  br bb43(%e17 : $any Error)
+
+bb40(%e18 : @owned $any Error):
+  br bb43(%e18 : $any Error)
+
+bb41(%e19 : @owned $any Error):
+  br bb43(%e19 : $any Error)
+
+bb42(%e20 : @owned $any Error):
+  br bb43(%e20 : $any Error)
+
+bb43(%e : @owned $any Error):
+  destroy_value %0 : $S
+  throw %e : $any Error
+}
